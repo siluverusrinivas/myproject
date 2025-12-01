@@ -18,7 +18,7 @@ const PaymentSuccess = () => {
         {Object.values(selectedPlans).map((p) => (
           <li key={p.platformId} className="p-4 bg-gray-100 rounded-lg">
             <span className="font-semibold">{p.platformName}</span> —{" "}
-            {p.planName} ({p.billingLabel}) — ₹{p.price}
+            {p.planName} ({p.duration}) — ₹{p.price}
           </li>
         ))}
       </ul>

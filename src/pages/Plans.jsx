@@ -10,16 +10,8 @@ import { X } from "lucide-react";
 
 const Plans = () => {
   const [platforms, setPlatforms] = useState([]);
-
-  // ⭐ single source of truth for each platform:
-  // { [platformId]: { duration, temp, selected } }
-  // temp    → highlighted UI selection (before Add to Selection)
-  // selected → final confirmed selection (shown in sticky + modal)
-  const [planState, setPlanState] = useState({});
-
-  // only ONE accordion open at a time
+  const [planState, setPlanState] = useState([]);
   const [openPlatformId, setOpenPlatformId] = useState(null);
-
   const [loading, setLoading] = useState(true);
   const [showSummary, setShowSummary] = useState(false);
   const [openDurationFor, setOpenDurationFor] = useState(null);
@@ -28,7 +20,9 @@ const Plans = () => {
     const fetchSubs = async () => {
       try {
         const res = await axiosInstance.get("/subscriptions");
-        setPlatforms((res.data));
+        console.log(res.data.data)
+        setPlatforms(res.data.data);
+        console.log('data',platforms)
       } catch (error) {
         console.log(error);
       } finally {
@@ -47,7 +41,7 @@ const Plans = () => {
   }
 
   const platformDefaultDuration = (platform) =>
-    platform?.plans?.[0]?.tiers?.[0]?.type ?? "monthly";
+    platform?.plans?.[0]?.tiers?.[0]?.name ?? "Monthly";
 
   const getSelectionForPlatform = (platformId) =>
     planState[platformId] || {};
@@ -108,25 +102,27 @@ const Plans = () => {
       const defaultDuration = platformDefaultDuration(platform);
       const basePlan =
         platform.plans.find(
-          (p) => p.planName.toLowerCase() === "basic"
+          (p) => p.name === "Basic"
         ) || platform.plans[0];
 
       const tier =
-        basePlan.tiers.find((t) => t.type === defaultDuration) ||
+        basePlan.tiers.find((t) => t.name === defaultDuration) ||
         basePlan.tiers[0];
+
+        const tierPrice = Number(tier.featureSet?.amount || 0);
 
       return {
         ...prev,
         [platform.id]: {
-          duration: tier.type,
+          duration: tier.name,
           temp: {
-            platformId: platform.id,
+                platformId: platform.id,
             platformName: platform.name,
-            planName: basePlan.planName,
-            billingCycle: tier.type,
-            duration: tier.duration,
-            billingLabel: tier.duration,
-            price: tier.price,
+            planName: basePlan.name,
+            billingCycle: tier.name,
+            duration: tier.name,
+            // billingLabel: tier.duration,
+            price: tierPrice,
           },
           selected: null,
         },
@@ -144,21 +140,23 @@ const Plans = () => {
         platformDefaultDuration(platform);
 
       const tier =
-        plan.tiers.find((t) => t.type === duration) || plan.tiers[0];
+        plan.tiers.find((t) => t.name === duration) || plan.tiers[0];
+
+        const tierPrice = Number(tier.featureSet?.amount || 0);
 
       return {
         ...prev,
         [platform.id]: {
           ...existing,
-          duration: tier.type,
+          duration: tier.name,
           temp: {
             platformId: platform.id,
             platformName: platform.name,
-            planName: plan.planName,
-            billingCycle: tier.type,
-            duration: tier.duration,
-            billingLabel: tier.duration,
-            price: tier.price,
+            planName: plan.name,
+            // billingCycle: tier.name,
+            duration: tier.name,
+            // billingLabel: tier.duration,
+            price: tierPrice,
           },
         },
       };
@@ -172,24 +170,27 @@ const Plans = () => {
       if (!existing) return prev;
 
       const basePlanName =
-        existing.temp?.planName || existing.selected?.planName;
+        existing.temp?.name || existing.selected?.name;
 
       const basePlan =
-        platform.plans.find((p) => p.planName === basePlanName) ||
+        platform.plans.find((p) => p.name === basePlanName) ||
         platform.plans[0];
 
       const tier =
-        basePlan.tiers.find((t) => t.type === newDurationType) ||
+        basePlan.tiers.find((t) => t.name === newDurationType) ||
         basePlan.tiers[0];
+
+        
+    const tierPrice = Number(tier.featureSet?.amount || 0);
 
       const updateChoice = (choice) =>
         choice
           ? {
               ...choice,
-              billingCycle: tier.type,
-              duration: tier.duration,
-              billingLabel: tier.duration,
-              price: tier.price,
+              // billingCycle: tier.name,
+              duration: tier.name,
+              // billingLabel: tier.name,
+              price: tierPrice,
             }
           : null;
 
@@ -197,7 +198,7 @@ const Plans = () => {
         ...prev,
         [platform.id]: {
           ...existing,
-          duration: tier.type,
+          duration: tier.name,
           temp: existing.temp ? updateChoice(existing.temp) : existing.temp,
           // if there is no temp but user changes duration, update the final selection
           selected:
@@ -316,30 +317,31 @@ const Plans = () => {
         if (!platform) continue;
 
         const basePlanName =
-          existing.selected?.planName || existing.temp?.planName;
+          existing.selected?.name || existing.temp?.name;
 
         const basePlan =
-          platform.plans.find((p) => p.planName === basePlanName) ||
+          platform.plans.find((p) => p.name === basePlanName) ||
           platform.plans[0];
 
         const tier =
-          basePlan.tiers.find((t) => t.type === durationType) ||
+          basePlan.tiers.find((t) => t.name === durationType) ||
           basePlan.tiers[0];
+          const tierPrice = Number(tier.featureSet?.amount || 0);
 
         const apply = (choice) =>
           choice
             ? {
                 ...choice,
-                billingCycle: tier.type,
-                duration: tier.duration,
-                billingLabel: tier.duration,
-                price: tier.price,
+                // billingCycle: tier.name,
+                duration: tier.name,
+                billingLabel: tier.name,
+                price: tierPrice,
               }
             : null;
 
         nextState[pid] = {
           ...existing,
-          duration: tier.type,
+          duration: tier.name,
           temp: existing.temp ? apply(existing.temp) : existing.temp,
           selected: existing.selected
             ? apply(existing.selected)
@@ -366,7 +368,7 @@ const Plans = () => {
   return (
     <div className="max-w-auto mx-auto pl-6 pr-10 relative">
       <div className="space-y-4 pb-24">
-        {platforms.map((platform) => {
+        {platforms?.map((platform) => {
           const selection = getSelectionForPlatform(platform.id);
           const duration = getDurationForPlatform(platform);
           const isSelected = !!selection.selected;
@@ -383,8 +385,8 @@ const Plans = () => {
               tempPlan={tempPlan}
               duration={duration}
               billingOptions={platform.plans[0].tiers.map((tier) => ({
-                value: tier.type,
-                label: tier.duration,
+                value: tier.name,
+                label: tier.name,
               }))}
               onOpenChange={(open) => handleOpenChange(platform, open)}
               onPlanClick={(plan) => handlePlanClick(platform, plan)}
@@ -420,8 +422,8 @@ const Plans = () => {
                 );
                 const billingOptions =
                   platform?.plans?.[0]?.tiers?.map((t) => ({
-                    value: t.type,
-                    label: t.duration,
+                    value: t.name,
+                    label: t.name,
                   })) || [];
 
                 return (
@@ -431,7 +433,7 @@ const Plans = () => {
                   >
                     <span>
                       {item.platformName} — {item.planName} (
-                      {item.billingLabel})
+                      {item.duration})
                     </span>
                     <div className="flex items-center gap-2">
                       {/* + Button to open dropdown */}

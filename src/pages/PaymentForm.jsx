@@ -9,9 +9,10 @@ import { useToast } from "@/components/ui/use-toast";
 const PaymentForm = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const selectedPlans = state?.selectedPlans || {};
+  const selectedPlans = state?.selectedPlans || [];
   const { toast } = useToast();
 
+  console.log("state",state)
 
   // Get logged-in user from Redux Toolkit
   const user = useSelector((state) => state.user.user);
